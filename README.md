@@ -2,7 +2,7 @@
 
 A small macOS menu bar app that does two things:
 
-1. **Keep awake.** It stops your Mac from idle-sleeping, like Caffeine or `caffeinate`: indefinitely or for 15 min to 8 h, with or without keeping the display on.
+1. **Keep awake.** It stops your Mac from idle-sleeping, like Caffeine or `caffeinate`: indefinitely or for 15 min to 8 h, with or without keeping the display on. While it's on, the time left (or ∞ for indefinitely) shows under the coffee bean.
 2. **Hidden icons strip.** It hides the menu bar icons you don't need all the time. One click (or a shortcut) shows them in a strip just below the menu bar. The strip hides itself after a delay (7 s by default), when you click outside it, or when you press Esc.
 
 ![The hidden-icons strip below the menu bar](docs/screenshots/strip.png)

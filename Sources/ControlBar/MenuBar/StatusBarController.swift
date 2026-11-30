@@ -441,7 +441,10 @@ final class StatusBarController: NSObject {
             let tint = active && self.prefs.brandColors ? NSColor(Brand.teal) : nil
             let dim = !active && !self.prefs.brandColors
             let showSeconds = self.prefs.countdownShowSeconds
-            let countdown = (active ? self.sleep.endDate : nil).map { Self.countdownTitle(until: $0, showSeconds: showSeconds) }
+            // Under the bean: the time left for a timed session, ∞ for an indefinite one.
+            let countdown = active
+                ? (self.sleep.endDate.map { Self.countdownTitle(until: $0, showSeconds: showSeconds) } ?? Self.indefiniteTitle)
+                : nil
             let image = Self.keepAwakeImage(tint: tint, dim: dim, countdown: countdown)
             image.accessibilityDescription = active ? "Keep awake on" : "Keep awake off"
             button.image = image
@@ -454,6 +457,9 @@ final class StatusBarController: NSObject {
             }
         }
     }
+
+    /// Shown under the bean while keep-awake is on indefinitely.
+    private static let indefiniteTitle = "∞"
 
     /// Remaining time. With `showSeconds`: an hour or under is "M:SS", above that "HH:MM:SS".
     /// Without it: rounded up to the next minute, "M" under an hour, "H:MM" beyond that — so the
@@ -555,17 +561,22 @@ final class StatusBarController: NSObject {
     /// status bar scales/positions the button's image.
     private static func keepAwakeImage(tint: NSColor?, dim: Bool, countdown: String?) -> NSImage {
         guard let countdown else { return coffeeBeanImage(tint: tint, dim: dim) }
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .semibold)
+        let digitFont = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .semibold)
+        // The ∞ glyph is small at the countdown's size; draw it a little bigger so it reads at a glance,
+        // centred in the same line height so the bean doesn't move between timed and indefinite.
+        let font = countdown == indefiniteTitle ? NSFont.systemFont(ofSize: 11, weight: .semibold) : digitFont
         let color = tint ?? NSColor.black.withAlphaComponent(dim ? 0.5 : 1)
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
         let textSize = (countdown as NSString).size(withAttributes: attrs)
+        let lineHeight = ("0" as NSString).size(withAttributes: [.font: digitFont]).height
         let gap: CGFloat = 1
-        let size = NSSize(width: max(beanSize.width, textSize.width), height: beanSize.height + gap + textSize.height)
+        let size = NSSize(width: max(beanSize.width, textSize.width), height: beanSize.height + gap + lineHeight)
         let image = NSImage(size: size, flipped: false) { rect in
             let beanRect = NSRect(x: (rect.width - beanSize.width) / 2, y: rect.height - beanSize.height,
                                   width: beanSize.width, height: beanSize.height)
             drawBean(in: beanRect, tint: tint, dim: dim)
-            let textRect = NSRect(x: (rect.width - textSize.width) / 2, y: 0, width: textSize.width, height: textSize.height)
+            let textRect = NSRect(x: (rect.width - textSize.width) / 2, y: (lineHeight - textSize.height) / 2,
+                                  width: textSize.width, height: textSize.height)
             (countdown as NSString).draw(in: textRect, withAttributes: attrs)
             return true
         }
