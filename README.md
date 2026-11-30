@@ -33,7 +33,7 @@ The ┃ divider is only in the menu bar while the strip is open or while you are
 - **Choosing what to hide:** choose *Arrange Menu Bar Icons…*, then hold **⌘** and drag icons to the left of the ┃ divider to hide them, or to its right to keep them visible. Click ✓ when you're done.
 - **Moving a hidden icon back to the menu bar:** hold **⌘** and drag it from the strip onto the menu bar, to the right of the ┃ divider. As soon as the pointer reaches the menu bar the real icon takes over the drag and follows the pointer live, like any ⌘-drag in the menu bar. The hidden section is never revealed, so this also works for icons that would sit behind the notch. If the live hand-over isn't available, ControlBar moves the icon to where you let go instead.
 - **Opening a hidden icon:** click it in the strip. ControlBar briefly reveals the real icon and presses it, so its menu opens where it normally would. Right-click an icon in the strip to send it a right-click.
-- **Keep awake:** turn it on from the coffee-bean icon or the menu. *Keep Awake For* offers Indefinitely, 15 / 30 minutes, and 1 / 2 / 4 / 8 hours; the default time, *Keep screen on* and *Turn on at launch* are in Settings → Keep Awake.
+- **Keep awake:** turn it on from the coffee-bean icon or the menu. *Keep Awake For* offers Indefinitely, 15 / 30 minutes, and 1 / 2 / 4 / 8 hours; the menu also sets the *One-Click Duration* (what a plain click on the coffee bean turns on, Indefinitely included) and *Stop When Lid Is Closed* (on by default: closing the lid turns keep-awake off and resets the icon). Those two, *Keep screen on* and *Turn on at launch* are also in Settings → Keep Awake.
 - **Settings:** General (launch at login, which icons to show, brand colours), Keep Awake, Hidden Icons (hide delay, icon size, hide on outside click, hover pause), Shortcuts, Permissions and About (with *Copy Diagnostics* for bug reports).
 
 ### Shortcuts
@@ -99,7 +99,7 @@ Sources/ControlBar/
 
 - While you use an icon from the strip, the hidden section is briefly shown in the menu bar.
 - Apps that redraw their icon constantly (clocks, CPU meters) are shown as they looked at the moment of capture.
-- Keep-awake prevents *idle* sleep. Closing a laptop's lid still sleeps it unless an external display is connected.
+- Keep-awake prevents *idle* sleep. Closing a laptop's lid still sleeps it unless an external display is connected, and (with *Stop When Lid Is Closed*, the default) turns keep-awake off.
 
 ## License
 

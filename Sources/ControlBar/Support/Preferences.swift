@@ -60,6 +60,7 @@ final class Preferences: ObservableObject {
         static let keepDisplayAwake = "keepDisplayAwake"
         static let defaultDuration = "defaultDuration"
         static let activateOnLaunch = "activateOnLaunch"
+        static let stopOnLidClose = "stopOnLidClose"
         static let showKeepAwakeIcon = "showKeepAwakeIcon"
         static let showLogoIcon = "showLogoIcon"
         static let stripScale = "stripScale"
@@ -105,6 +106,8 @@ final class Preferences: ObservableObject {
     /// Duration used by a plain click on the keep-awake icon. 0 means indefinitely.
     @Published var defaultDuration: Double { didSet { defaults.set(defaultDuration, forKey: Key.defaultDuration) } }
     @Published var activateOnLaunch: Bool { didSet { defaults.set(activateOnLaunch, forKey: Key.activateOnLaunch) } }
+    /// Turn keep-awake off when the lid is closed, so it doesn't keep holding the Mac awake.
+    @Published var stopOnLidClose: Bool { didSet { defaults.set(stopOnLidClose, forKey: Key.stopOnLidClose) } }
     @Published var showKeepAwakeIcon: Bool { didSet { defaults.set(showKeepAwakeIcon, forKey: Key.showKeepAwakeIcon) } }
     /// Size of the popup strip's icons, as a multiple of their natural size.
     @Published var stripScale: Double { didSet { defaults.set(stripScale, forKey: Key.stripScale) } }
@@ -136,6 +139,7 @@ final class Preferences: ObservableObject {
             Key.keepDisplayAwake: true,
             Key.defaultDuration: 0.0,
             Key.activateOnLaunch: false,
+            Key.stopOnLidClose: true,
             Key.showKeepAwakeIcon: true,
             Key.showLogoIcon: true,
             Key.stripScale: 1.0,
@@ -153,6 +157,7 @@ final class Preferences: ObservableObject {
         keepDisplayAwake = defaults.bool(forKey: Key.keepDisplayAwake)
         defaultDuration = defaults.double(forKey: Key.defaultDuration)
         activateOnLaunch = defaults.bool(forKey: Key.activateOnLaunch)
+        stopOnLidClose = defaults.bool(forKey: Key.stopOnLidClose)
         showKeepAwakeIcon = defaults.bool(forKey: Key.showKeepAwakeIcon)
         showLogoIcon = defaults.bool(forKey: Key.showLogoIcon)
         stripScale = defaults.double(forKey: Key.stripScale)

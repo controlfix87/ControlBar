@@ -35,6 +35,8 @@ final class StripController {
     /// it only depends on the screen's own geometry (its notch, if any), which doesn't change at
     /// runtime, so there's no need to re-derive it on every click.
     private var leftBoundaryCache: [CGDirectDisplayID: CGFloat] = [:]
+    /// The hidden icons found by the last scan, shown straight away if a new scan is slow.
+    private var lastHidden: [MenuBarItem] = []
 
     init(prefs: Preferences, statusBar: StatusBarController, capturer: ItemImageCapturer, activator: ItemActivator) {
         self.prefs = prefs
@@ -56,6 +58,12 @@ final class StripController {
     // MARK: - Public
 
     func toggle() {
+        // Self-heal: if the system took the panel away (sleep, display change, a space switch we missed)
+        // while we still think it's up, a click must open it, not "close" an invisible strip.
+        if isVisible, !isInlineReveal, !panel.isVisible {
+            NSLog("ControlBar: strip marked visible but not on screen; resetting")
+            hide(animated: false)
+        }
         isVisible ? hide() : show()
     }
 
@@ -77,14 +85,24 @@ final class StripController {
         statusBar.showsDividerWhileHidden = true
         loadGeneration += 1
         let generation = loadGeneration
-        let apps = MenuBarScanner.runningApps()
-        let ownPID = ProcessInfo.processInfo.processIdentifier
+        // Normally the scan is done in a blink. If an app is slow to answer, open the strip anyway with
+        // the icons found last time (or a short note) instead of looking like the click did nothing.
+        let scanDone = ScanFlag()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, !scanDone.value, generation == self.loadGeneration, !self.isVisible else { return }
+                self.present(self.lastHidden.isEmpty ? .message("Looking for hidden icons…", button: nil)
+                                                     : .items(self.lastHidden, self.capturer.cache))
+            }
+        }
         Task { @MainActor in
-            let all = await Task.detached { MenuBarScanner.scan(apps: apps, excludingPID: ownPID) }.value
+            let all = await MenuBarScanner.scanShared()
+            scanDone.value = true
             let hidden = MenuBarScanner.hidden(all, dividerFrame: divider)
             guard generation == self.loadGeneration else { return }
+            self.lastHidden = hidden
 
-            if !hidden.isEmpty, self.prefs.preferInlineReveal, self.hasRoomForInlineReveal(hidden, divider: divider) {
+            if !hidden.isEmpty, !self.isVisible, self.prefs.preferInlineReveal, self.hasRoomForInlineReveal(hidden, divider: divider) {
                 self.statusBar.beginTemporaryReveal()
                 self.beginInlineSession()
                 return
@@ -474,6 +492,8 @@ final class StripController {
             forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: hideNow))
         observers.append(NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: hideNow))
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main, using: hideNow))
     }
 
     private func removeMonitors() {
@@ -485,6 +505,12 @@ final class StripController {
         }
         observers.removeAll()
     }
+}
+
+/// Set once the strip's scan has finished, read by the "scan is slow" fallback.
+@MainActor
+private final class ScanFlag {
+    var value = false
 }
 
 /// `NSButton` with a closure action.

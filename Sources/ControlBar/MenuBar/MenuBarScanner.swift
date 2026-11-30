@@ -55,17 +55,47 @@ enum MenuBarScanner {
         }
     }
 
+    /// Per-call Accessibility timeout while scanning. A timeout set on an element only applies to that
+    /// element, not to the ones fetched through it, so it is set on every element the scan touches;
+    /// otherwise one busy or hung app costs the system default (6 s) per call, per item, and the strip
+    /// looks like it never opens.
+    private static let scanTimeout: Float = 0.25
+
+    /// The scan in flight, shared by everyone who asks meanwhile so clicks can't pile up scans.
+    @MainActor private static var inFlight: Task<[MenuBarItem], Never>?
+
+    /// All menu bar items of all apps except ControlBar's own; joins a scan that is already running.
+    @MainActor
+    static func scanShared() async -> [MenuBarItem] {
+        if let inFlight { return await inFlight.value }
+        let apps = runningApps()
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let task = Task.detached { scan(apps: apps, excludingPID: ownPID) }
+        inFlight = task
+        let items = await task.value
+        inFlight = nil
+        return items
+    }
+
     /// All menu bar items of all apps, left to right. Safe to call off the main thread.
     static func scan(apps: [AppRef], excludingPID: pid_t? = nil) -> [MenuBarItem] {
+        let started = Date()
         let windows = statusWindows()
         var items: [MenuBarItem] = []
+        var slowApps: [String] = []
         for app in apps where app.pid != excludingPID {
+            let appStarted = Date()
+            defer {
+                if Date().timeIntervalSince(appStarted) > 0.2 { slowApps.append(app.name) }
+            }
             let appElement = AXUIElementCreateApplication(app.pid)
-            AXUIElementSetMessagingTimeout(appElement, 0.25)
+            AXUIElementSetMessagingTimeout(appElement, scanTimeout)
             guard let extras = AX.element(appElement, kAXExtrasMenuBarAttribute) else { continue }
+            AXUIElementSetMessagingTimeout(extras, scanTimeout)
             let children = AX.children(extras)
             var seenLabels: [String: Int] = [:]
             for (index, child) in children.enumerated() {
+                AXUIElementSetMessagingTimeout(child, scanTimeout)
                 guard let frame = AX.frame(child), frame.width > 0 else { continue }
                 let label = AX.string(child, kAXDescriptionAttribute)
                     ?? AX.string(child, kAXTitleAttribute)
@@ -81,6 +111,10 @@ enum MenuBarScanner {
                                          windowID: matchWindow(for: frame, pid: app.pid, in: windows),
                                          element: child))
             }
+        }
+        let elapsed = Date().timeIntervalSince(started)
+        if elapsed > 1 || !slowApps.isEmpty {
+            NSLog("ControlBar: menu bar scan took \(String(format: "%.1f", elapsed)) s; slow to answer: \(slowApps.joined(separator: ", "))")
         }
         return items.sorted { $0.frame.minX < $1.frame.minX }
     }

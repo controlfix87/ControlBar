@@ -1,10 +1,12 @@
 import AppKit
+import ApplicationServices
 import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let prefs = Preferences.shared
     private let sleep = SleepPreventer()
+    private let lid = LidMonitor()
     private let capturer = ItemImageCapturer()
     private var statusBar: StatusBarController!
     private var activator: ItemActivator!
@@ -15,6 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Cap every Accessibility call (the system default is 6 s), so an app that is busy or hung can't
+        // freeze ControlBar — several AX calls run on the main thread while a hidden icon is opened.
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1.0)
+
         statusBar = StatusBarController(prefs: prefs, sleep: sleep)
         activator = ItemActivator(statusBar: statusBar)
         strip = StripController(prefs: prefs, statusBar: statusBar, capturer: capturer, activator: activator)
@@ -55,6 +61,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Publishers.CombineLatest(prefs.$hotKeyEnabled, prefs.$hotKey)
             .sink { [weak self] enabled, combo in self?.registerHotKey(enabled: enabled, combo: combo) }
+            .store(in: &cancellables)
+
+        // Closing the lid ends keep-awake (when enabled), so it never keeps holding the Mac awake in a bag.
+        lid.onLidClosed = { [weak self] in
+            guard let self, self.prefs.stopOnLidClose, self.sleep.isActive else { return }
+            NSLog("ControlBar: lid closed, turning keep-awake off")
+            self.sleep.deactivate()
+        }
+        Publishers.CombineLatest(sleep.$isActive, prefs.$stopOnLidClose)
+            .sink { [weak self] active, enabled in self?.lid.isWatching = active && enabled }
             .store(in: &cancellables)
 
         if prefs.activateOnLaunch {
@@ -111,9 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Refreshes pictures of every item left of the divider.
     private func captureHiddenItems() async {
         guard Permissions.accessibility, Permissions.screenRecording, let divider = statusBar.dividerFrameCG else { return }
-        let apps = MenuBarScanner.runningApps()
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        let items = await Task.detached { MenuBarScanner.scan(apps: apps, excludingPID: ownPID) }.value
+        let items = await MenuBarScanner.scanShared()
         await capturer.refresh(MenuBarScanner.hidden(items, dividerFrame: divider))
     }
 

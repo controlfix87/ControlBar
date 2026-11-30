@@ -201,9 +201,10 @@ private struct KeepAwakeTab: View {
                         ForEach(KeepAwakeDuration.presets, id: \.seconds) { preset in
                             Text(preset.title).tag(preset.seconds)
                         }
-                    } label: { row("Default time", "timer") }
+                    } label: { row("One-click duration", "timer") }
                     Toggle(isOn: $prefs.keepDisplayAwake) { row("Keep screen on", "display") }
                         .onChange(of: prefs.keepDisplayAwake) { _, value in sleep.setKeepDisplayAwake(value) }
+                    Toggle(isOn: $prefs.stopOnLidClose) { row("Stop when lid is closed", "laptopcomputer") }
                     Toggle(isOn: $prefs.activateOnLaunch) { row("Turn on at launch", "bolt") }
                     Toggle(isOn: $prefs.countdownShowSeconds) { row("Show seconds in countdown", "clock") }
                 }

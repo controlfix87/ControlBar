@@ -639,6 +639,20 @@ final class StatusBarController: NSObject {
             self.prefs.keepDisplayAwake.toggle()
             self.sleep.setKeepDisplayAwake(self.prefs.keepDisplayAwake)
         }, .display), "display"))
+        menu.addItem(icon(ClosureMenuItem("Stop When Lid Is Closed", state: prefs.stopOnLidClose ? .on : .off) { [weak self] in
+            self?.prefs.stopOnLidClose.toggle()
+        }, "laptopcomputer"))
+
+        // What a plain click on the coffee bean turns on.
+        let clickDurations = NSMenu()
+        for preset in KeepAwakeDuration.presets {
+            clickDurations.addItem(ClosureMenuItem(preset.title, state: preset.seconds == prefs.defaultDuration ? .on : .off) { [weak self] in
+                self?.prefs.defaultDuration = preset.seconds
+            })
+        }
+        let clickDurationItem = NSMenuItem(title: "One-Click Duration: \(defaultDurationTitle.capitalizedFirst)", action: nil, keyEquivalent: "")
+        clickDurationItem.submenu = clickDurations
+        menu.addItem(icon(clickDurationItem, "cursorarrow.click"))
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem.sectionHeader(title: "ControlBar"))
@@ -676,4 +690,8 @@ final class StatusBarController: NSObject {
         image.accessibilityDescription = "ControlBar divider"
         return image
     }()
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
