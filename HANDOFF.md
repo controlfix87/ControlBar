@@ -111,6 +111,7 @@ pkill -x ControlBar; open build/ControlBar.app
    - Create a *Developer ID Application* certificate and install it in the login keychain of the build Mac; set `PERCH_SIGN_IDENTITY` (or update `scripts/build.sh`) to use it, with `--options runtime` and a secure timestamp instead of `--timestamp=none`.
    - Add notarization to the release flow: zip with `ditto`, `xcrun notarytool submit --wait` (App Store Connect API key or app-specific password via keychain profile), then `xcrun stapler staple` the `.app` and re-zip.
    - Rebuild both release zips (`ARCH=arm64` and `ARCH=x86_64`, or a universal one), re-upload with `gh release upload --clobber`, and verify with `spctl -a -vv`.
+   - Clean zips for the site: build with `-Xswiftc -debug-prefix-map -Xswiftc "$PWD=."` so the binary carries no `/Users/<name>` paths, zip with `ditto -c -k --norsrc --keepParent build/ControlBar.app <zip>` (no `._` / `__MACOSX` entries), check with `unzip -l` and `strings <binary> | grep /Users/`. Copy into the portfolio's `public/downloads/`; its build regenerates `SHA256SUMS.txt`.
    - Remove the "right-click → Open" note from the site's Mac Apps page (`downloadHint` in the portfolio's `translations.ts`, EN + HE) and from the release notes.
    - Note: building over SSH can't reach the login keychain; run the build in a GUI Terminal session on the Mac.
    - Changing the signing identity may reset users' Accessibility / Screen Recording grants once.
