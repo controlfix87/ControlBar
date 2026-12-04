@@ -348,9 +348,16 @@ private struct AboutTab: View {
     let diagnostics: () async -> String
     @State private var report = ""
     @State private var copied = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+    }
+
+    /// ControlFix compact logo (mark + CONTROLFIX.NET) for the current appearance; copied into
+    /// the app's Resources by scripts/build.sh, so it is nil in a bare `swift run` binary.
+    private var controlFixLogo: NSImage? {
+        Bundle.main.image(forResource: colorScheme == .dark ? "ControlFixLogoOnDark" : "ControlFixLogoOnLight")
     }
 
     var body: some View {
@@ -386,6 +393,16 @@ private struct AboutTab: View {
                 Divider().padding(.vertical, 2)
                 Text("Built and maintained by ControlFix.")
                     .font(.callout).foregroundStyle(.secondary)
+                if let controlFixLogo {
+                    Link(destination: URL(string: "https://controlfix.net")!) {
+                        Image(nsImage: controlFixLogo)
+                            .resizable().aspectRatio(contentMode: .fit)
+                            .frame(width: 180)
+                    }
+                    .buttonStyle(.plain)
+                    .help("controlfix.net")
+                    .accessibilityLabel("ControlFix")
+                }
                 HStack {
                     Button(copied ? "Copied!" : "Copy Diagnostics") {
                         Task {

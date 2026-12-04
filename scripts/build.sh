@@ -30,6 +30,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [[ -f Resources/AppIcon.icns ]]; then
   cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 fi
+cp Resources/ControlFixLogoOn*.png "$APP/Contents/Resources/"
 
 IDENTITY="${PERCH_SIGN_IDENTITY:-Perch Local Signing}"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
